@@ -38,13 +38,31 @@ select{width:100%;padding:12px 14px;font-size:1.05rem;font-weight:bold;backgroun
 .c-clear{--c:#38e8ff;box-shadow:inset 0 0 22px rgba(56,232,255,.18)}
 .c-alert{--c:#e31c1c;box-shadow:inset 0 0 25px rgba(227,28,28,.28)}
 .c-go{--c:#ffc82c;box-shadow:inset 0 0 22px rgba(255,200,44,.2)}
-#loader-overlay{position:fixed;inset:0;z-index:99;background:radial-gradient(circle at center,#0e241b 0%,#030605 85%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:16px;text-align:center}
+
+/* PANTALLA DE CARGA */
+#loader-overlay{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at center,#0e241b 0%,#030605 85%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:16px;text-align:center}
 #loader-overlay.hidden{display:none}
 .ld-title{font-size:1.3rem;font-weight:900;letter-spacing:3px;color:var(--green);text-shadow:0 0 12px rgba(46,229,157,.5)}
 .ld-bar-wrap{width:100%;max-width:380px;height:22px;border:2px solid var(--green);background:#07120e;padding:3px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
 .ld-bar{height:100%;width:0%;background:var(--green);box-shadow:0 0 12px var(--green);transition:width .2s ease}
 .ld-info{font-size:.85rem;color:var(--cyan);letter-spacing:1.5px}
 #btn-skip{margin-top:6px;padding:10px 18px;font-size:.8rem;background:transparent;color:#84c7ab;border:1px solid #84c7ab;cursor:pointer;text-transform:uppercase;letter-spacing:1px}
+
+/* PANTALLA DE BIENVENIDA INICIAL */
+#welcome-overlay{position:fixed;inset:0;z-index:90;background:radial-gradient(circle at top,#0d1f18 0%,#030605 85%);display:flex;flex-direction:column;padding:12px 16px;gap:10px}
+#welcome-overlay.hidden{display:none}
+.wel-header{border-bottom:2px solid var(--green);padding-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.wel-title{font-size:1.15rem;font-weight:900;color:var(--green);letter-spacing:2px;text-shadow:0 0 10px rgba(46,229,157,.4)}
+.wel-sub{font-size:.78rem;color:var(--cyan);letter-spacing:1.5px;font-weight:bold}
+.wel-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex-grow:1;overflow-y:auto;padding:2px}
+.stg-tile{position:relative;background:rgba(10,20,16,.95);border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 4px;text-align:center;color:var(--green);font-weight:900;text-transform:uppercase;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);transition:transform .08s,background .12s}
+.stg-tile::before{content:"";position:absolute;inset:0;padding:1.5px;background:var(--sc,var(--green));-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.stg-tile:active{transform:scale(.94);background:rgba(46,229,157,.2)}
+.stg-tile.boss-tile{--sc:#ffc82c;color:#ffc82c}
+.stg-tile .st-main{font-size:.82rem;letter-spacing:.5px;line-height:1.1}
+.stg-tile .st-tag{font-size:.58rem;opacity:.75;margin-top:2px;letter-spacing:1px}
+
+/* MODO ALERTA MGS UNIFICADO */
 body.alert-mode{padding:0;background:#e31c1c}
 #alert-view,#gameover-view{display:none;height:100%}
 body.alert-mode #normal-view{display:none}
@@ -89,6 +107,14 @@ body.gameover-mode #gameover-view{display:flex;flex-direction:column;justify-con
   <button id="btn-skip" style="display:none">SALTAR CARGA / ENTRAR YA</button>
 </div>
 
+<div id="welcome-overlay">
+  <div class="wel-header">
+    <div class="wel-title">WELCOME SNAKE</div>
+    <div class="wel-sub">// SELECT YOUR STAGE</div>
+  </div>
+  <div class="wel-grid" id="wel-grid"></div>
+</div>
+
 <div id="normal-view">
   <div class="top-zone">
     <select id="stage-sel"><option value="" disabled selected>-- ELEGIR STAGE --</option></select>
@@ -126,14 +152,26 @@ const M="https://myinstants.com"+"/media/sounds/";
 const MUSIC={setup:{s:A+"02.%20Introduction.mp3",v:.7},s1_9:{s:A+"04.%20Cavern.mp3",v:.7},s2:{s:A+"04.%20Cavern.mp3",v:.7},s3_c:{s:A+"05.%20Intruder%201.mp3",v:.7},s3_a:{s:A+"07.%20Intruder%202.mp3",v:.7},s6:{s:A+"08.%20Warhead%20Storage.mp3",v:.7,st:10,ls:42,le:206.15},s13_h:{s:A+"14.%20Blast%20Furnace.mp3",v:.7,ls:42,le:159},s13_c:{s:A+"15.%20Colosseo.mp3",v:.7,ls:7,le:98},s13_r:{s:A+"16.%20REX's%20Lair.mp3",v:.7,ls:6,le:172},boss:{s:A+"12.%20Duel.mp3",v:.7},vr:{s:A+"19.%20VR%20Training.mp3",v:.7,ls:9.51,le:136.15},enc:{s:A+"06.%20Encounter.mp3",v:.75}};
 const SFX={al:{s:M+"tindeck_1.mp3",v:1},go:{s:M+"snake-dies-with-game-over.mp3",v:1},cam:{s:M+"mgs-alert-camera.mp3",v:.75},ret:{s:M+"guard-return-to-your-positions_9aocsFp.mp3",v:1},codec:{s:M+"metal-gear-solid-impressive-snake.mp3",v:1}};
 const STAGES=[{id:"setup",l:"Stage Setup",m:"setup"},{id:"vr",l:"VR Stage",m:"vr"},{id:"s1",l:"Stage 1",m:"s1_9"},{id:"s2",l:"Stage 2",m:"s2"},{id:"s3",l:"Stage 3",m:"s3_c",subs:[{l:"Holding Cell",m:"s3_c"},{l:"Armory",m:"s3_a"}]},{id:"s4",l:"Stage 4 (Boss)",m:"boss"},{id:"s5",l:"Stage 5 (Boss)",m:"boss"},{id:"s6",l:"Stage 6",m:"s6"},{id:"s7",l:"Stage 7 (Boss)",m:"boss"},{id:"s8",l:"Stage 8 (Boss)",m:"boss"},{id:"s9",l:"Stage 9",m:"s1_9"},{id:"s10",l:"Stage 10 (Boss)",m:"boss"},{id:"s11",l:"Stage 11 (Boss)",m:"boss"},{id:"s12",l:"Stage 12 (Boss)",m:"boss"},{id:"s13",l:"Stage 13",m:"s13_h",subs:[{l:"Blast Furnace",m:"s13_h"},{l:"Warehouse",m:"s13_c"},{l:"Rex's Lair",m:"s13_r"}]},{id:"s14",l:"Stage 14 (Boss)",m:"boss"}];
-const $=id=>document.getElementById(id),sel=$("stage-sel"),sub=$("sub-box"),bTog=$("btn-toggle"),bAlert=$("btn-alert"),tIcon=$("t-icon"),tTitle=$("t-title"),tSub=$("t-sub"),rNum=$("radar-num");
+const $=id=>document.getElementById(id),sel=$("stage-sel"),sub=$("sub-box"),bTog=$("btn-toggle"),bAlert=$("btn-alert"),tIcon=$("t-icon"),tTitle=$("t-title"),tSub=$("t-sub"),rNum=$("radar-num"),wGrid=$("wel-grid"),wOv=$("welcome-overlay");
 const SVG_PLAY='<svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg>';
 const SVG_STOP='<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg>';
 let aud=null,curM=null,isPlaying=false,tm=[],sfx=[],mCache={},sCache={},rInt=null;
-STAGES.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.l;sel.appendChild(o)});
+
+STAGES.forEach(x=>{
+  const o=document.createElement("option");o.value=x.id;o.textContent=x.l;sel.appendChild(o);
+  const b=document.createElement("button");
+  b.className="stg-tile"+(x.m==="boss"?" boss-tile":"");
+  const cleanName=x.l.replace(" (Boss)","");
+  const tagText=x.m==="boss"?"BOSS FIGHT":"INFILTRATION";
+  b.innerHTML=`<span class="st-main">${cleanName}</span><span class="st-tag">${tagText}</span>`;
+  b.onclick=()=>{sel.value=x.id;loadStage(x.id,false);wOv.classList.add("hidden")};
+  wGrid.appendChild(b);
+});
+
 function setBtnState(p){isPlaying=p;bTog.className="hud-tile mid-btn "+(p?"c-cyan":"c-green");tIcon.innerHTML=p?SVG_STOP:SVG_PLAY;tTitle.textContent=p?"STOP":"PLAY";tSub.textContent=p?"MUTE AUDIO":"LOOP BGM"}
 function getM(id){if(!mCache[id]){const t=MUSIC[id],a=new Audio();a.preload="auto";a.src=t.s;a.volume=t.v;if(t.ls!==undefined){a.ontimeupdate=()=>{if(a.currentTime>=t.le){a.currentTime=t.ls;a.play().catch(()=>{})}}}else{a.loop=true}mCache[id]=a}return mCache[id]}
 function getS(id){if(!sCache[id]){const d=SFX[id],a=new Audio();a.preload="auto";a.src=d.s;a.volume=d.v;sCache[id]=a}return sCache[id]}
+
 $("btn-init").onclick=()=>{
   try{screen.orientation.lock("landscape")}catch(e){}
   $("btn-init").style.display="none";
@@ -167,6 +205,7 @@ $("btn-init").onclick=()=>{
   mKeys.forEach(k=>unlockAndLoad(getM(k),MUSIC[k].v));
   sKeys.forEach(k=>unlockAndLoad(getS(k),SFX[k].v));
 };
+
 const clr=()=>{tm.forEach(clearTimeout);tm=[]},stpM=()=>{if(aud){aud.pause();aud=null}setBtnState(false)},stpS=()=>{sfx.forEach(a=>{a.pause();a.currentTime=0});sfx=[]};
 function startRadar(){stopRadar();rInt=setInterval(()=>{rNum.textContent=(Math.random()*98.99+1).toFixed(2).padStart(5,"0")},75)}
 function stopRadar(){if(rInt){clearInterval(rInt);rInt=null}rNum.textContent="99.99"}
