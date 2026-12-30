@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="referrer" content="no-referrer">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<title>MGS Tactical HUD</title>
+<style>
+:root{--bg:#050807;--green:#2ee59d;--cyan:#38e8ff;--alert:#e31c1c;--go:#ffc82c;--txt:#e6fff4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:'Courier New',monospace}
+body{margin:0;padding:12px 16px;background:radial-gradient(circle at top,#0d1f18 0%,#040706 80%);color:var(--txt);display:flex;flex-direction:column;height:100dvh;overflow:hidden;transition:background .2s}
+#normal-view{display:flex;flex-direction:column;justify-content:space-between;height:100%;gap:10px}
+.top-zone{display:flex;flex-direction:column;gap:6px}
+select{width:100%;padding:12px 14px;font-size:1.05rem;font-weight:bold;background:#091310;color:var(--green);border:2px solid var(--green);border-radius:4px;box-shadow:0 0 12px rgba(46,229,157,.2)}
+#sub-box{display:none;gap:8px}
+.sub-btn{flex:1;padding:9px 8px;font-size:.82rem;font-weight:bold;background:#0a1511;color:var(--cyan);border:1px solid var(--cyan);cursor:pointer;text-transform:uppercase;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.sub-btn.active{background:var(--cyan);color:#040807;box-shadow:0 0 10px rgba(56,232,255,.5)}
+.mid-dock{display:flex;justify-content:center;align-items:center;gap:18px}
+.mid-btn{width:185px;height:84px;flex-direction:row}
+.bottom-dock{display:flex;justify-content:center;align-items:center;gap:24px;padding-bottom:4px}
+.sq-tile{width:142px;height:128px;flex-direction:column;text-align:center;gap:6px}
+.hud-tile{position:relative;background:rgba(10,18,15,.92);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px;color:#fff;font-weight:900;text-transform:uppercase;transition:transform .08s,background .15s;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px)}
+.hud-tile::before{content:"";position:absolute;inset:0;padding:2px;background:var(--c,var(--green));-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px)}
+.hud-tile:active{transform:scale(.95)}
+.tile-icon{display:flex;align-items:center;justify-content:center;color:var(--c);flex-shrink:0}
+.tile-icon svg{width:32px;height:32px;fill:currentColor}
+.tile-text{display:flex;flex-direction:column;gap:2px}
+.tile-title{font-size:1rem;letter-spacing:1.2px;color:var(--c)}
+.tile-sub{font-size:.64rem;font-weight:normal;opacity:.8;letter-spacing:.5px}
+.c-green{--c:#2ee59d;box-shadow:inset 0 0 22px rgba(46,229,157,.18)}
+.c-cyan{--c:#38e8ff;background:rgba(56,232,255,.14);box-shadow:inset 0 0 26px rgba(56,232,255,.32)}
+.c-clear{--c:#38e8ff;box-shadow:inset 0 0 22px rgba(56,232,255,.18)}
+.c-alert{--c:#e31c1c;box-shadow:inset 0 0 25px rgba(227,28,28,.28)}
+.c-go{--c:#ffc82c;box-shadow:inset 0 0 22px rgba(255,200,44,.2)}
+
+/* MODO ALERTA MGS UNIFICADO */
+body.alert-mode{padding:0;background:#e31c1c}
+#alert-view,#gameover-view{display:none;height:100%}
+body.alert-mode #normal-view{display:none}
+body.alert-mode #alert-view{display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;background:#e31c1c;border:5px solid #000}
+.mgs-alert-top{background:#000;padding:6px 12px 8px;text-align:center;border-bottom:4px solid #e31c1c}
+.mgs-alert-word{font-family:Impact,'Arial Black',sans-serif;font-size:2rem;font-weight:900;color:#e31c1c;letter-spacing:10px;line-height:1}
+.mgs-morse{height:4px;margin-top:4px;background:repeating-linear-gradient(90deg,#e31c1c 0 18px,transparent 18px 25px,#e31c1c 25px 30px,transparent 30px 38px)}
+.mgs-center-info{display:flex;align-items:center;justify-content:center;gap:24px;padding:4px 16px;margin:auto 16px;border-top:4px solid #000;border-bottom:4px solid #000}
+.mgs-kanji-block{display:flex;align-items:center;gap:10px;color:#000}
+.mgs-kanji{font-family:sans-serif;font-size:2.6rem;font-weight:900;line-height:1;letter-spacing:2px}
+.mgs-bars{display:flex;flex-direction:column;gap:4px;width:72px}
+.mgs-bars span{height:5px;background:#000;display:block}
+.mgs-bars span:nth-child(1){width:100%}
+.mgs-bars span:nth-child(2){width:76%;margin-left:auto}
+.mgs-bars span:nth-child(3){width:92%}
+.mgs-bars span:nth-child(4){width:64%;margin-left:auto}
+.mgs-num{font-family:'Courier New',monospace;font-size:3.5rem;font-weight:900;color:#000;letter-spacing:2px;line-height:1;font-variant-numeric:tabular-nums}
+.alert-btns{display:flex;justify-content:center;align-items:center;gap:24px;padding:0 16px 12px}
+.mgs-red-btn{width:175px;height:112px;background:#000;color:#e31c1c;border:3px solid #000;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 10px;font-weight:900;text-transform:uppercase;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);box-shadow:0 5px 0 rgba(0,0,0,.45);transition:transform .08s,background .12s,color .12s}
+.mgs-red-btn:active{transform:scale(.95);background:#260202;color:#fff}
+.mgs-red-btn svg{width:30px;height:30px;fill:currentColor;flex-shrink:0}
+.mgs-red-btn .r-title{font-size:1.05rem;letter-spacing:1.5px}
+.mgs-red-btn .r-sub{font-size:.64rem;opacity:.85;letter-spacing:.5px}
+
+/* MODO GAME OVER */
+body.gameover-mode{background:radial-gradient(circle at center,#260202 0%,#020202 80%)}
+body.gameover-mode #normal-view,body.gameover-mode #alert-view{display:none}
+body.gameover-mode #gameover-view{display:flex;flex-direction:column;justify-content:space-between}
+.go-screen{margin:auto;width:92%;border-top:2px solid #e31c1c;border-bottom:2px solid #e31c1c;background:linear-gradient(180deg,rgba(80,0,0,.35) 0%,rgba(10,0,0,.9) 50%,rgba(80,0,0,.35) 100%);padding:22px;text-align:center}
+.go-title{font-family:Impact,'Arial Black',sans-serif;font-size:3rem;font-weight:900;letter-spacing:6px;color:#e31c1c;text-shadow:0 0 18px rgba(227,28,28,.9),0 2px 0 #500;line-height:1}
+.go-sub{margin-top:8px;font-size:.9rem;letter-spacing:4px;color:#ff9e9e;font-weight:bold}
+.retry-dock{display:flex;justify-content:center;height:105px}
+#btn-retry{width:280px}
+</style>
+</head>
+<body>
+<div id="normal-view">
+  <div class="top-zone">
+    <select id="stage-sel"><option value="" disabled selected>-- ELEGIR STAGE --</option></select>
+    <div id="sub-box"></div>
+  </div>
+  <div class="mid-dock">
+    <button id="btn-toggle" class="hud-tile mid-btn c-green"><span class="tile-icon" id="t-icon"><svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg></span><span class="tile-text"><span class="tile-title" id="t-title">PLAY</span><span class="tile-sub" id="t-sub">LOOP BGM</span></span></button>
+    <button id="btn-clear" class="hud-tile mid-btn c-clear"><span class="tile-icon"><svg viewBox="0 0 24 24"><polygon points="5,5 15,12 5,19"/><rect x="17" y="5" width="3" height="14"/></svg></span><span class="tile-text"><span class="tile-title">STAGE CLEAR</span><span class="tile-sub">NEXT STAGE</span></span></button>
+  </div>
+  <div class="bottom-dock">
+    <button id="btn-alert" class="hud-tile sq-tile c-alert"><span class="tile-icon"><svg viewBox="0 0 24 60"><polygon points="5,2 19,2 17,40 7,40"/><rect x="7" y="46" width="10" height="11"/></svg></span><span class="tile-text"><span class="tile-title">ALERT</span><span class="tile-sub">ENCOUNTER</span></span></button>
+    <button id="btn-go" class="hud-tile sq-tile c-go"><span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M12 2a9 9 0 0 0-9 9c0 3.1 1.6 5.8 4 7.4V21h10v-2.6c2.4-1.6 4-4.3 4-7.4a9 9 0 0 0-9-9zm-3 11a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm6 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg></span><span class="tile-text"><span class="tile-title">GAME OVER</span><span class="tile-sub">SNAKE DEAD</span></span></button>
+  </div>
+</div>
+
+<div id="alert-view">
+  <div class="mgs-alert-top"><div class="mgs-alert-word">ALERT</div><div class="mgs-morse"></div></div>
+  <div class="mgs-center-info">
+    <div class="mgs-kanji-block"><div class="mgs-kanji">危険</div><div class="mgs-bars"><span></span><span></span><span></span><span></span></div></div>
+    <div class="mgs-num" id="radar-num">99.99</div>
+  </div>
+  <div class="alert-btns">
+    <button id="btn-evasion" class="mgs-red-btn"><svg viewBox="0 0 24 24"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/></svg><span class="r-title">EVASION</span><span class="r-sub">STOP PURSUIT</span></button>
+    <button id="btn-alert-go" class="mgs-red-btn"><svg viewBox="0 0 24 24"><path d="M12 2a9 9 0 0 0-9 9c0 3.1 1.6 5.8 4 7.4V21h10v-2.6c2.4-1.6 4-4.3 4-7.4a9 9 0 0 0-9-9zm-3 11a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm6 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg><span class="r-title">GAME OVER</span><span class="r-sub">SNAKE IS DEAD</span></button>
+  </div>
+</div>
+
+<div id="gameover-view">
+  <div class="go-screen"><div class="go-title">GAME OVER</div><div class="go-sub">SNAKE IS DEAD</div></div>
+  <div class="retry-dock"><button id="btn-retry" class="hud-tile c-cyan"><span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg></span><span class="tile-text"><span class="tile-title">REINTENTAR</span><span class="tile-sub">CONTINUE STAGE</span></span></button></div>
+</div>
+
+<script>
+const A="https://archive.org"+"/download/metal-gear-solid-original-game-soundtrack/";
+const M="https://myinstants.com"+"/media/sounds/";
+const W="https://github.io"+"/metal-gear-solid-soundboard/music/wind.mp3";
+const MUSIC={setup:{s:A+"02.%20Introduction.mp3",v:.7},s1_9:{s:A+"04.%20Cavern.mp3",v:.7},s2:{s:W,v:.8},s3_c:{s:A+"05.%20Intruder%201.mp3",v:.7},s3_a:{s:A+"07.%20Intruder%202.mp3",v:.7},s6:{s:A+"08.%20Warhead%20Storage.mp3",v:.7,st:10,ls:42,le:206.15},s13_h:{s:A+"14.%20Blast%20Furnace.mp3",v:.7,ls:42,le:159},s13_c:{s:A+"15.%20Colosseo.mp3",v:.7,ls:7,le:98},s13_r:{s:A+"16.%20REX's%20Lair.mp3",v:.7,ls:6,le:172},boss:{s:A+"12.%20Duel.mp3",v:.7},vr:{s:A+"19.%20VR%20Training.mp3",v:.7,ls:9.51,le:136.15},enc:{s:A+"06.%20Encounter.mp3",v:.75}};
+const SFX={al:{s:M+"tindeck_1.mp3",v:1},go:{s:M+"snake-dies-with-game-over.mp3",v:1},cam:{s:M+"mgs-alert-camera.mp3",v:.75},ret:{s:M+"guard-return-to-your-positions_9aocsFp.mp3",v:1},codec:{s:M+"codec.mp3",v:1}};
+const STAGES=[{id:"setup",l:"Stage Setup",m:"setup"},{id:"vr",l:"VR Stage",m:"vr"},{id:"s1",l:"Stage 1",m:"s1_9"},{id:"s2",l:"Stage 2",m:"s2"},{id:"s3",l:"Stage 3",m:"s3_c",subs:[{l:"Holding Cell",m:"s3_c"},{l:"Armory",m:"s3_a"}]},{id:"s4",l:"Stage 4 (Boss)",m:"boss"},{id:"s5",l:"Stage 5 (Boss)",m:"boss"},{id:"s6",l:"Stage 6",m:"s6"},{id:"s7",l:"Stage 7 (Boss)",m:"boss"},{id:"s8",l:"Stage 8 (Boss)",m:"boss"},{id:"s9",l:"Stage 9",m:"s1_9"},{id:"s10",l:"Stage 10 (Boss)",m:"boss"},{id:"s11",l:"Stage 11 (Boss)",m:"boss"},{id:"s12",l:"Stage 12 (Boss)",m:"boss"},{id:"s13",l:"Stage 13",m:"s13_h",subs:[{l:"Blast Furnace",m:"s13_h"},{l:"Warehouse",m:"s13_c"},{l:"Rex's Lair",m:"s13_r"}]},{id:"s14",l:"Stage 14 (Boss)",m:"boss"}];
+const $=id=>document.getElementById(id),sel=$("stage-sel"),sub=$("sub-box"),bTog=$("btn-toggle"),bAlert=$("btn-alert"),tIcon=$("t-icon"),tTitle=$("t-title"),tSub=$("t-sub"),rNum=$("radar-num");
+const SVG_PLAY='<svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg>';
+const SVG_STOP='<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg>';
+let aud=null,curM=null,isPlaying=false,tm=[],sfx=[],mCache={},sCache={},rInt=null;
+STAGES.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.l;sel.appendChild(o)});
+function setBtnState(p){isPlaying=p;bTog.className="hud-tile mid-btn "+(p?"c-cyan":"c-green");tIcon.innerHTML=p?SVG_STOP:SVG_PLAY;tTitle.textContent=p?"STOP":"PLAY";tSub.textContent=p?"MUTE AUDIO":"LOOP BGM"}
+function getM(id){if(!mCache[id]){const t=MUSIC[id],a=new Audio();a.preload="auto";a.src=t.s;a.volume=t.v;if(t.ls!==undefined){a.ontimeupdate=()=>{if(a.currentTime>=t.le){a.currentTime=t.ls;a.play().catch(()=>{})}}}else{a.loop=true}mCache[id]=a}return mCache[id]}
+function getS(id){if(!sCache[id]){const d=SFX[id],a=new Audio();a.preload="auto";a.src=d.s;a.volume=d.v;sCache[id]=a}return sCache[id]}
+Object.keys(SFX).forEach(getS);getM("enc");
+const clr=()=>{tm.forEach(clearTimeout);tm=[]},stpM=()=>{if(aud){aud.pause();aud=null}setBtnState(false)},stpS=()=>{sfx.forEach(a=>{a.pause();a.currentTime=0});sfx=[]};
+function startRadar(){stopRadar();rInt=setInterval(()=>{rNum.textContent=(Math.random()*98.99+1).toFixed(2).padStart(5,"0")},75)}
+function stopRadar(){if(rInt){clearInterval(rInt);rInt=null}rNum.textContent="99.99"}
+const setScreen=m=>{document.body.classList.remove("alert-mode","gameover-mode");if(m==="alert")document.body.classList.add("alert-mode");if(m==="gameover")document.body.classList.add("gameover-mode");m==="alert"?startRadar():stopRadar()};
+function playM(id,reset=false){const t=MUSIC[id];if(!t)return;stpM();const a=getM(id);if(reset)a.currentTime=t.st||0;else if(t.st&&a.currentTime<t.st)a.currentTime=t.st;a.play().then(()=>{setBtnState(true)}).catch(()=>{setBtnState(false)});aud=a}
+function playS(id,onDone){const base=getS(id),a=base.cloneNode();a.volume=base.volume;sfx.push(a);a.onended=()=>{sfx=sfx.filter(x=>x!==a);if(onDone)onDone()};a.play().catch(()=>{if(onDone)onDone()})}
+function go(){clr();setScreen("gameover");stpM();stpS();playS("go")}
+function loadStage(id,autoPlay){const s=STAGES.find(x=>x.id===id);if(!s)return;clr();setScreen("normal");curM=s.m;bAlert.style.display=(s.m==="boss")?"none":"flex";sub.innerHTML="";if(s.subs){sub.style.display="flex";s.subs.forEach((sb,i)=>{getM(sb.m);const b=document.createElement("button");b.className="sub-btn"+(i===0?" active":"");b.textContent=sb.l;b.onclick=()=>{document.querySelectorAll(".sub-btn").forEach(x=>x.classList.remove("active"));b.classList.add("active");clr();setScreen("normal");curM=sb.m;playM(curM,true)};sub.appendChild(b)})}else{sub.style.display="none"}if(autoPlay)playM(curM,true);else{const t=MUSIC[curM],a=getM(curM);a.currentTime=t.st||0;stpM()}}
+sel.onchange=e=>loadStage(e.target.value,true);
+$("btn-clear").onclick=()=>{clr();setScreen("normal");stpM();stpS();playS("codec");const idx=STAGES.findIndex(x=>x.id===sel.value);const nextIdx=(idx>=0&&idx<STAGES.length-1)?idx+1:0;sel.value=STAGES[nextIdx].id;loadStage(STAGES[nextIdx].id,false)};
+bTog.onclick=()=>{clr();setScreen("normal");if(isPlaying){stpM();stpS()}else{if(curM)playM(curM,false)};try{screen.orientation.lock("landscape")}catch(e){}};
+bAlert.onclick=()=>{clr();setScreen("alert");stpM();playS("al");tm.push(setTimeout(()=>playM("enc",true),600));tm.push(setTimeout(()=>playS("cam"),1200))};
+$("btn-evasion").onclick=()=>{clr();setScreen("normal");stpM();stpS();playS("ret",()=>{if(curM)playM(curM,false)})};
+$("btn-retry").onclick=()=>{clr();setScreen("normal");stpS();if(curM)playM(curM,true);else stpM()};
+$("btn-go").onclick=go;$("btn-alert-go").onclick=go;
+</script>
+</body>
+</html>
