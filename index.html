@@ -49,7 +49,7 @@ select{width:100%;padding:12px 14px;font-size:1.05rem;font-weight:bold;backgroun
 #btn-skip{margin-top:6px;padding:10px 18px;font-size:.8rem;background:transparent;color:#84c7ab;border:1px solid #84c7ab;cursor:pointer;text-transform:uppercase;letter-spacing:1px}
 
 /* PANTALLA DE BIENVENIDA INICIAL */
-#welcome-overlay{position:fixed;inset:0;z-index:90;background:radial-gradient(circle at top,#0d1f18 0%,#030605 85%);display:flex;flex-direction:column;padding:12px 16px;gap:10px}
+#welcome-overlay{position:fixed;inset:0;z-index:95;background:radial-gradient(circle at top,#0d1f18 0%,#030605 85%);display:flex;flex-direction:column;padding:12px 16px;gap:10px}
 #welcome-overlay.hidden{display:none}
 .wel-header{border-bottom:2px solid var(--green);padding-bottom:6px;display:flex;justify-content:space-between;align-items:center}
 .wel-title{font-size:1.15rem;font-weight:900;color:var(--green);letter-spacing:2px;text-shadow:0 0 10px rgba(46,229,157,.4)}
@@ -61,6 +61,7 @@ select{width:100%;padding:12px 14px;font-size:1.05rem;font-weight:bold;backgroun
 .stg-tile.boss-tile{--sc:#ffc82c;color:#ffc82c}
 .stg-tile .st-main{font-size:.82rem;letter-spacing:.5px;line-height:1.1}
 .stg-tile .st-tag{font-size:.58rem;opacity:.75;margin-top:2px;letter-spacing:1px}
+
 
 /* MODO ALERTA MGS UNIFICADO */
 .alert-mode{padding:0;background:#e31c1c}
@@ -157,6 +158,7 @@ const SVG_PLAY='<svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg
 const SVG_STOP='<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg>';
 let aud=null,curM=null,isPlaying=false,tm=[],sfx=[],mCache={},sCache={},rInt=null;
 
+wOv.classList.add("hidden");
 STAGES.forEach(x=>{
   const o=document.createElement("option");o.value=x.id;o.textContent=x.l;sel.appendChild(o);
   const b=document.createElement("button");
@@ -183,7 +185,7 @@ $("btn-init").onclick=()=>{
   let loaded=0;
   const bar=$("ld-bar"),info=$("ld-info"),ov=$("loader-overlay");
   info.textContent=`BUFFERING TRACKS: 0 / ${total} (0%)`;
-  const finish=()=>{ov.classList.add("hidden")};
+  const finish=()=>{ov.classList.add("hidden");wOv.classList.remove("hidden")};
   $("btn-skip").onclick=finish;
   const step=()=>{
     loaded++;
@@ -224,4 +226,3 @@ $("btn-go").onclick=go;$("btn-alert-go").onclick=go;
 </script>
 </body>
 </html>
-
