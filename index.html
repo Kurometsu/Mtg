@@ -127,25 +127,24 @@ body.gameover-mode #gameover-view{display:flex;flex-direction:column;justify-con
 <script>
 const A="https://archive.org"+"/download/metal-gear-solid-original-game-soundtrack/";
 const M="https://myinstants.com"+"/media/sounds/";
-const W=A+"04.%20Cavern.mp3";
-const MUSIC={setup:{s:A+"02.%20Introduction.mp3",v:.7},s1_9:{s:A+"04.%20Cavern.mp3",v:.7},s2:{s:W,v:.8},s3_c:{s:A+"05.%20Intruder%201.mp3",v:.7},s3_a:{s:A+"07.%20Intruder%202.mp3",v:.7},s6:{s:A+"08.%20Warhead%20Storage.mp3",v:.7,st:10,ls:42,le:206.15},s13_h:{s:A+"14.%20Blast%20Furnace.mp3",v:.7,ls:42,le:159},s13_c:{s:A+"15.%20Colosseo.mp3",v:.7,ls:7,le:98},s13_r:{s:A+"16.%20REX's%20Lair.mp3",v:.7,ls:6,le:172},boss:{s:A+"12.%20Duel.mp3",v:.7},vr:{s:A+"19.%20VR%20Training.mp3",v:.7,ls:9.51,le:136.15},enc:{s:A+"06.%20Encounter.mp3",v:.75}};
+const MUSIC={setup:{s:A+"02.%20Introduction.mp3",v:.7},s1_9:{s:A+"04.%20Cavern.mp3",v:.7},s2:{s:A+"04.%20Cavern.mp3",v:.7},s3_c:{s:A+"05.%20Intruder%201.mp3",v:.7},s3_a:{s:A+"07.%20Intruder%202.mp3",v:.7},s6:{s:A+"08.%20Warhead%20Storage.mp3",v:.7,st:10,ls:42,le:206.15},s13_h:{s:A+"14.%20Blast%20Furnace.mp3",v:.7,ls:42,le:159},s13_c:{s:A+"15.%20Colosseo.mp3",v:.7,ls:7,le:98},s13_r:{s:A+"16.%20REX's%20Lair.mp3",v:.7,ls:6,le:172},boss:{s:A+"12.%20Duel.mp3",v:.7},vr:{s:A+"19.%20VR%20Training.mp3",v:.7,ls:9.51,le:136.15},enc:{s:A+"06.%20Encounter.mp3",v:.75}};
 const SFX={al:{s:M+"tindeck_1.mp3",v:1},go:{s:M+"snake-dies-with-game-over.mp3",v:1},cam:{s:M+"mgs-alert-camera.mp3",v:.75},ret:{s:M+"guard-return-to-your-positions_9aocsFp.mp3",v:1},codec:{s:M+"metal-gear-solid-impressive-snake.mp3",v:1}};
 const STAGES=[{id:"setup",l:"Stage Setup",m:"setup"},{id:"vr",l:"VR Stage",m:"vr"},{id:"s1",l:"Stage 1",m:"s1_9"},{id:"s2",l:"Stage 2",m:"s2"},{id:"s3",l:"Stage 3",m:"s3_c",subs:[{l:"Holding Cell",m:"s3_c"},{l:"Armory",m:"s3_a"}]},{id:"s4",l:"Stage 4 (Boss)",m:"boss"},{id:"s5",l:"Stage 5 (Boss)",m:"boss"},{id:"s6",l:"Stage 6",m:"s6"},{id:"s7",l:"Stage 7 (Boss)",m:"boss"},{id:"s8",l:"Stage 8 (Boss)",m:"boss"},{id:"s9",l:"Stage 9",m:"s1_9"},{id:"s10",l:"Stage 10 (Boss)",m:"boss"},{id:"s11",l:"Stage 11 (Boss)",m:"boss"},{id:"s12",l:"Stage 12 (Boss)",m:"boss"},{id:"s13",l:"Stage 13",m:"s13_h",subs:[{l:"Blast Furnace",m:"s13_h"},{l:"Warehouse",m:"s13_c"},{l:"Rex's Lair",m:"s13_r"}]},{id:"s14",l:"Stage 14 (Boss)",m:"boss"}];
 const $=id=>document.getElementById(id),sel=$("stage-sel"),sub=$("sub-box"),bTog=$("btn-toggle"),bAlert=$("btn-alert"),tIcon=$("t-icon"),tTitle=$("t-title"),tSub=$("t-sub"),rNum=$("radar-num");
 const SVG_PLAY='<svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg>';
 const SVG_STOP='<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg>';
-let aud=null,curM=null,isPlaying=false,tm=[],sfx=[],mCache={},sCache={},rInt=null;
+let aud=null,curM=null,isPlaying=false,tm=[],sfx=[],mCache={},sCache={},blobMap={},rInt=null;
 STAGES.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.l;sel.appendChild(o)});
 function setBtnState(p){isPlaying=p;bTog.className="hud-tile mid-btn "+(p?"c-cyan":"c-green");tIcon.innerHTML=p?SVG_STOP:SVG_PLAY;tTitle.textContent=p?"STOP":"PLAY";tSub.textContent=p?"MUTE AUDIO":"LOOP BGM"}
-function getM(id){if(!mCache[id]){const t=MUSIC[id],a=new Audio();a.preload="auto";a.src=t.s;a.volume=t.v;if(t.ls!==undefined){a.ontimeupdate=()=>{if(a.currentTime>=t.le){a.currentTime=t.ls;a.play().catch(()=>{})}}}else{a.loop=true}mCache[id]=a}return mCache[id]}
-function getS(id){if(!sCache[id]){const d=SFX[id],a=new Audio();a.preload="auto";a.src=d.s;a.volume=d.v;sCache[id]=a}return sCache[id]}
+function getM(id){if(!mCache[id]){const t=MUSIC[id],a=new Audio();a.src=blobMap[t.s]||t.s;a.volume=t.v;if(t.ls!==undefined){a.ontimeupdate=()=>{if(a.currentTime>=t.le){a.currentTime=t.ls;a.play().catch(()=>{})}}}else{a.loop=true}mCache[id]=a}return mCache[id]}
+function getS(id){if(!sCache[id]){const d=SFX[id],a=new Audio();a.src=blobMap[d.s]||d.s;a.volume=d.v;sCache[id]=a}return sCache[id]}
 
 (function preloadAll(){
-  const mKeys=Object.keys(MUSIC).filter(k=>k!=="s2");
-  const sKeys=Object.keys(SFX);
-  const total=mKeys.length+sKeys.length;
+  const urls=[...new Set([...Object.values(MUSIC).map(x=>x.s),...Object.values(SFX).map(x=>x.s)])];
+  const total=urls.length;
   let loaded=0;
   const bar=$("ld-bar"),info=$("ld-info"),ov=$("loader-overlay");
+  info.textContent=`BUFFERING TRACKS: 0 / ${total} (0%)`;
   const finish=()=>{ov.classList.add("hidden")};
   $("btn-skip").onclick=finish;
   const step=()=>{
@@ -155,18 +154,15 @@ function getS(id){if(!sCache[id]){const d=SFX[id],a=new Audio();a.preload="auto"
     info.textContent=`BUFFERING TRACKS: ${loaded} / ${total} (${pct}%)`;
     if(loaded>=total)setTimeout(finish,300);
   };
-  const trackAudio=(a)=>{
-    if(a.readyState>=3){step();return}
-    let done=false;
-    const ok=()=>{if(!done){done=true;step()}};
-    a.addEventListener("canplaythrough",ok,{once:true});
-    a.addEventListener("loadeddata",ok,{once:true});
-    a.addEventListener("error",ok,{once:true});
-    a.load();
-    setTimeout(ok,10000);
-  };
-  mKeys.forEach(k=>trackAudio(getM(k)));
-  sKeys.forEach(k=>trackAudio(getS(k)));
+  urls.forEach(u=>{
+    const ctrl=new AbortController();
+    const to=setTimeout(()=>ctrl.abort(),10000);
+    fetch(u,{signal:ctrl.signal})
+      .then(r=>r.ok?r.blob():null)
+      .then(b=>{if(b)blobMap[u]=URL.createObjectURL(b)})
+      .catch(()=>{})
+      .finally(()=>{clearTimeout(to);step()});
+  });
 })();
 
 const clr=()=>{tm.forEach(clearTimeout);tm=[]},stpM=()=>{if(aud){aud.pause();aud=null}setBtnState(false)},stpS=()=>{sfx.forEach(a=>{a.pause();a.currentTime=0});sfx=[]};
@@ -184,3 +180,6 @@ bAlert.onclick=()=>{clr();setScreen("alert");stpM();playS("al");tm.push(setTimeo
 $("btn-evasion").onclick=()=>{clr();setScreen("normal");stpM();stpS();playS("ret",()=>{if(curM)playM(curM,false)})};
 $("btn-retry").onclick=()=>{clr();setScreen("normal");stpS();if(curM)playM(curM,true);else stpM()};
 $("btn-go").onclick=go;$("btn-alert-go").onclick=go;
+</script>
+</body>
+</html>
